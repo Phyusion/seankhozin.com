@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sean Khozin in 3D</title>
+<meta name="description" content="Sean Khozin, MD, MPH: an interactive 3D portrait. Build the paper patient, then open a section to play.">
+<meta property="og:title" content="Sean Khozin in 3D">
+<meta property="og:image" content="https://seankhozin.com/og-image.png">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="claude:search" content="An interactive 3D version of Sean Khozin's personal website. Scroll to assemble a paper-collage patient, then open a section to play: match DNA bases, play jazz instruments, flip through papers, or explore a map of essays.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"></div>
+<header class="top">
+  <a class="brand" href="#"><b>Sean Khozin</b><span>MD, MPH</span></a>
+  <nav><a class="flat" href="https://seankhozin.com/">Text version</a><button id="mute" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16.5 9l5 6m0-6l-5 6"/></svg></button><button id="menu-btn" type="button" aria-expanded="false">Menu</button></nav>
+</header>
+<main>
+  <section class="hero" id="hero">
+    <h1><span>Sean</span> <span>Khozin</span></h1>
+    <p>Advancing human health through the convergence of medicine, technology, and artificial intelligence.</p>
+    <div class="cta"><button class="btn yellow" id="begin" type="button">Assemble the patient</button><a class="btn" href="#contact">Get in touch</a></div>
+  </section>
+  <div class="run" aria-hidden="true"></div>
+</main>
+<nav id="labels" aria-label="Parts of the figure"></nav>
+<p id="hint">Drag to turn. Tap a part to open it.</p>
+<div id="pins"></div>
+<div id="card" hidden><div class="step"><button id="card-prev" type="button" aria-label="Previous">←</button><div id="card-text" aria-live="polite"></div><button id="card-next" type="button" aria-label="Next">→</button></div><div id="card-tools"></div></div>
+<aside id="sheet" hidden aria-label="Section">
+  <div class="bar"><button id="prev" type="button" aria-label="Previous section">←</button><button id="next" type="button" aria-label="Next section">→</button><b id="where"></b><span class="modes" role="group" aria-label="What to show"><button type="button" data-mode="3d" aria-pressed="false">3D</button><button type="button" data-mode="both" aria-pressed="true">Both</button><button type="button" data-mode="text" aria-pressed="false">Text</button></span><button id="shut" type="button" aria-label="Back to the patient">×</button></div>
+  <div id="sheet-body"></div>
+</aside>
+<div id="menu" hidden role="dialog" aria-modal="true" aria-label="Menu"><button class="close" type="button" aria-label="Close menu">×</button><ol></ol></div>
+<div id="nogl" hidden><p>This device can’t show the 3D version.</p><a class="btn yellow" href="https://seankhozin.com/">Open the text version</a></div>
+<noscript><p style="padding:100px 24px"><a style="color:#fff" href="https://seankhozin.com/">Open the text version</a></p></noscript>
+<script src="scene.js" defer></script>
+</body>
+</html>

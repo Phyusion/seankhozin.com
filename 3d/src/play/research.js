@@ -1,0 +1,25 @@
+// Research: a desk card file. Every paper is a card; flip through them by year.
+import { C, smooth, clamp } from '../kit.js'; import { drum } from '../audio.js';
+export default c => {
+  const { T, kit, DATA } = c, group = new T.Group(), drumG = new T.Group(); group.add(drumG); group.rotation.x = .2; group.position.y = .5;
+  const COL = [C.ochre, C.blue, C.slate, C.yellow], CSS = ['#e7a52a', '#5876a3', '#7b8794', '#ffe202'], SHORT = ['Precision oncology', 'Real-world evidence', 'AI and drug development', 'Op-eds'];
+  const all = DATA.papers.map((p, i) => ({ ...p, i })).sort((a, b) => a.g - b.g || (b.y || 0) - (a.y || 0)); let list = all, f = -1, pos = 0, goal = 0;
+  const W = 4.1, H = 2.3, AX = -1.15, cards = all.map(p => { const g = new T.Group(), m = kit.mesh(new T.BoxGeometry(W, H, .022), kit.paper(0xfffaf0), 0, .28 + H / 2, 0), tab = kit.mesh(new T.BoxGeometry(.86, .26, .022), COL[p.g], -W / 2 + .55 + p.g * 1, .28 + H + .1, 0); [-.7, .7].forEach(x => m.add(kit.mesh(new T.BoxGeometry(.28, .3, .03), 0x2a3646, x, -H / 2 + .05, 0))); g.add(m, tab); g.position.y = AX; m.userData.card = true; drumG.add(g); return { g, m, p }; });
+  const faces = Array.from({ length: 4 }, () => { const s = kit.sign(W - .1, H - .1, 1024); s.visible = false; return { s, id: -1 }; }); let fi = 0;
+  function face(k) { let e = faces.find(x => x.id === k.p.i); if (!e) { e = faces[fi++ % faces.length]; e.id = k.p.i; k.m.add(e.s); e.s.position.set(0, 0, .014); e.s.userData.write([[k.p.t, k.p.t.length > 110 ? .043 : k.p.t.length > 70 ? .05 : .058, 800], [' ', .02], [k.p.j + (k.p.y ? ' · ' + k.p.y : ''), .036, 500, '#3a3a38']], { align: 'left', pad: .055 }); const x = e.s.material.map.image.getContext('2d'); x.fillStyle = CSS[k.p.g]; x.fillRect(0, 0, 1024, 26); e.s.material.map.needsUpdate = true; } else if (e.s.parent !== k.m) k.m.add(e.s); e.s.visible = true; return e; }
+  group.add(kit.mesh(new T.BoxGeometry(5.2, .3, 2.4), C.navy, 0, -2.55, 0)); [-1, 1].forEach(s => { const side = kit.mesh(kit.uv(new T.ExtrudeGeometry(new T.Shape([[-1, -2.5], [1, -2.5], [.35, -.85], [-.35, -.85]].map(p => new T.Vector2(...p))), { depth: .14, bevelEnabled: false })), C.navy, s * 2.5 - .07, 0, 0); side.rotation.y = Math.PI / 2; group.add(side); const knob = kit.mesh(new T.CylinderGeometry(.5, .5, .24, 12), C.ochre, s * 2.85, AX, 0); knob.rotation.z = Math.PI / 2; knob.userData.knob = s; group.add(knob); });
+  group.add((() => { const r = kit.mesh(new T.CylinderGeometry(.16, .16, 5.2, 20), C.slate, 0, AX, 0); r.rotation.z = Math.PI / 2; return r; })());
+  const deg = Math.PI / 180, ang = d => d >= 0 ? -Math.min(d * 2.6, 62) : d > -1 ? 148 * smooth(-d) : 148 + Math.min((-d - 1) * 2.4, 30);
+  const cur = () => list[clamp(Math.round(goal), 0, list.length - 1)];
+  function show() { const p = cur(); c.panel({ kicker: SHORT[p.g] ?? DATA.programs[p.g], title: p.t, href: p.u, text: p.j + (p.y ? ', ' + p.y : ''), tools: [{ id: 'all', t: 'All', on: f < 0 }, ...SHORT.slice(0, DATA.programs.length).map((t, i) => ({ id: 'f' + i, t, on: f === i, dot: CSS[i] }))], prev: goal > 0 ? () => step(-1) : null, next: goal < list.length - 1 ? () => step(1) : null }); }
+  const step = d => { const g = clamp(Math.round(goal) + d, 0, list.length - 1); if (g !== goal) { goal = g; tick(); show(); } }; let lastT = 0; const tick = () => { if (Date.now() - lastT > 70) { lastT = Date.now(); drum('hat', undefined, .35); } };
+  let y0 = null, g0 = 0, turned = 0, acc = 0;
+  return {
+    group, shot: { w: 6.4, h: 5.3, bg: C.ink }, spin: .5, enter: show,
+    tool(id) { f = id === 'all' ? -1 : +id.slice(1); list = f < 0 ? all : all.filter(p => p.g === f); pos = -3; goal = 0; show(); },
+    press(ray, e) { y0 = e.clientY; g0 = goal; turned = 0; return true; }, move(ray, e) { if (y0 === null) return; const d = Math.round((e.clientY - y0) / 26); turned = Math.max(turned, Math.abs(e.clientY - y0)); const g = clamp(g0 + d, 0, list.length - 1); if (g !== goal) { goal = g; tick(); show(); } }, release(ray) { y0 = null; if (turned < 8 && ray) { const h = ray.intersectObject(group, true)[0]; if (h?.object.userData.knob) step(h.object.userData.knob); else if (h?.object.userData.card || h?.object.parent?.userData.card) step(1); } },
+    wheel(d) { acc += d; if (Math.abs(acc) > 40) { step(Math.sign(acc)); acc = 0; } }, key(e) { if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { step(1); return true; } if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { step(-1); return true; } },
+    hover: ray => !!ray.intersectObject(drumG, true)[0],
+    frame(t, dt, rot) { group.rotation.y = -.16 + rot + (c.calm ? 0 : Math.sin(t * .35) * .05); pos += (goal - pos) * (c.calm ? 1 : 1 - Math.exp(-dt * 7)); faces.forEach(x => { x.s.visible = false; }); cards.forEach(k => { const d = list.indexOf(k.p) - pos; k.g.visible = list.includes(k.p) && d > -14 && d < 26; if (!k.g.visible) return; k.g.rotation.x = ang(d) * deg; if (d > -.98 && d < 1.2) face(k); }); group.children.forEach(o => { if (o.userData.knob) o.rotation.x = -pos * .5; }); },
+  };
+};
